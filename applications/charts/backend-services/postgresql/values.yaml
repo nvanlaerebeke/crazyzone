@@ -7,6 +7,10 @@ cluster:
     postgresql: "17"
   cluster:
     imageName: crazytje/cnpg-vchord:17-1
+    # Work around containerd/AppArmor signal denials on the current Ubuntu node.
+    securityContext:
+      appArmorProfile:
+        type: Unconfined
     instances: 1
     enableSuperuserAccess: true
     superuserSecret: postgresql-secret
