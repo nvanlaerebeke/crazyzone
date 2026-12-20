@@ -24,10 +24,38 @@ function configure {
     #argocd_install_application "$ROOT/applications/argocd/monitoring/prometheus.yaml"
 
     #argocd_install_application "$ROOT/applications/argocd/operations/gitea.yaml"
+<<<<<<< Updated upstream
     #argocd_install_application "$ROOT/applications/argocd/operations/reflector.yaml"
+=======
+    #argocd_install_application "$ROOT/applications/argocd/operations/kickstart.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/operations/netbox.yaml"
+    argocd_install_application "$ROOT/applications/argocd/operations/openwrt.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/operations/pxe.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/operations/wekan.yaml"
+>>>>>>> Stashed changes
     
     #argocd_install_application "$ROOT/applications/argocd/power/home.yaml"
     #argocd_install_application "$ROOT/applications/argocd/power/power-reader.yaml"
 
+<<<<<<< Updated upstream
     #argocd_install_application "$ROOT/applications/argocd/registry/harbor.yaml"   
+=======
+    #argocd_install_application "$ROOT/applications/argocd/registry/harbor.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/dev/installers.yaml"
+
+    #argocd_install_application "$ROOT/applications/argocd/eurooffice/eurooffice.yaml"
+
+    #argocd_install_dir "$ROOT/applications/argocd/backend-services/"
+    #argocd_install_dir "$ROOT/applications/argocd/cert-manager/"
+    #argocd_install_dir "$ROOT/applications/argocd/home/"
+    #argocd_install_dir "$ROOT/applications/argocd/jenkins/"
+    #argocd_install_dir "$ROOT/applications/argocd/minio/"
+    #argocd_install_dir "$ROOT/applications/argocd/monitoring/"
+    #argocd_install_dir "$ROOT/applications/argocd/operations/"
+    #argocd_install_dir "$ROOT/applications/argocd/power/"
+    #argocd_install_dir "$ROOT/applications/argocd/registry/"
+    #argocd_install_dir "$ROOT/applications/argocd/rancher/"
+    #argocd_install_dir "$ROOT/applications/argocd/unifi/"
+    
+>>>>>>> Stashed changes
 }
