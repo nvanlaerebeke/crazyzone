@@ -1,0 +1,51 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sync-synology
+  namespace: operations
+spec:
+  schedule: "0 5 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: sync-synology
+              image: alpine:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  echo "Writing TLS certificate to NFS share for Synology NAS..."
+                  
+                  # Write cert files to the NFS mount
+                  # The NAS-side cronjob will pick these up and apply them
+                  cp /certs/tls.crt /nfs/fullchain.pem
+                  cp /certs/tls.key /nfs/privkey.pem
+                  
+                  # Set readable permissions
+                  chmod 644 /nfs/fullchain.pem
+                  chmod 600 /nfs/privkey.pem
+                  
+                  echo "Certificate files written to NFS share."
+                  echo "Synology NAS cronjob will apply them if changed."
+              volumeMounts:
+                - name: tls
+                  mountPath: /certs
+                  readOnly: true
+                - name: nfs-cert
+                  mountPath: /nfs
+          volumes:
+            - name: tls
+              secret:
+                secretName: crazyzone-be-tls
+                defaultMode: 256
+            - name: nfs-cert
+              persistentVolumeClaim:
+                claimName: synology-cert-claim

@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: synology-cert-storage
+  namespace: operations
+  labels:
+    app: synology-cert-storage
+spec:
+  storageClassName: standard
+  capacity:
+    storage: 1Gi
+  accessModes:
+  - ReadWriteMany
+  nfs:
+    server: nas.crazyzone.be
+    path: "/volume1/docker-storage/cert"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: synology-cert-claim
+  namespace: operations
+spec:
+  storageClassName: standard
+  accessModes:
+    - ReadWriteMany
+  selector:
+    matchLabels:
+      app: synology-cert-storage
+  resources:
+    requests:
+      storage: 1Gi
+  volumeMode: Filesystem

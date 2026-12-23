@@ -1,7 +1,7 @@
 function configure {
     #argocd_install_application "$ROOT/applications/argocd/core/argocd.yaml"
     
-    argocd_install_application "$ROOT/applications/argocd/backend-services/postgresql.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/backend-services/postgresql.yaml"
     #argocd_install_application "$ROOT/applications/argocd/backend-services/redis.yaml"
 
     #argocd_install_application "$ROOT/applications/argocd/cert-manager/cert-manager.yaml"
@@ -24,22 +24,16 @@ function configure {
     #argocd_install_application "$ROOT/applications/argocd/monitoring/prometheus.yaml"
 
     #argocd_install_application "$ROOT/applications/argocd/operations/gitea.yaml"
-<<<<<<< Updated upstream
-    #argocd_install_application "$ROOT/applications/argocd/operations/reflector.yaml"
-=======
     #argocd_install_application "$ROOT/applications/argocd/operations/kickstart.yaml"
     #argocd_install_application "$ROOT/applications/argocd/operations/netbox.yaml"
-    argocd_install_application "$ROOT/applications/argocd/operations/openwrt.yaml"
+    #argocd_install_application "$ROOT/applications/argocd/operations/openwrt.yaml"
+    argocd_install_application "$ROOT/applications/argocd/operations/proxmox.yaml"
     #argocd_install_application "$ROOT/applications/argocd/operations/pxe.yaml"
     #argocd_install_application "$ROOT/applications/argocd/operations/wekan.yaml"
->>>>>>> Stashed changes
     
     #argocd_install_application "$ROOT/applications/argocd/power/home.yaml"
     #argocd_install_application "$ROOT/applications/argocd/power/power-reader.yaml"
 
-<<<<<<< Updated upstream
-    #argocd_install_application "$ROOT/applications/argocd/registry/harbor.yaml"   
-=======
     #argocd_install_application "$ROOT/applications/argocd/registry/harbor.yaml"
     #argocd_install_application "$ROOT/applications/argocd/dev/installers.yaml"
 
@@ -57,5 +51,4 @@ function configure {
     #argocd_install_dir "$ROOT/applications/argocd/rancher/"
     #argocd_install_dir "$ROOT/applications/argocd/unifi/"
     
->>>>>>> Stashed changes
 }

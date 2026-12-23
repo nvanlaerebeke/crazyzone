@@ -5,6 +5,8 @@ metadata:
   namespace: operations
 data:
   cert_update: |-
+    set -e
+
     if [ -z "$PROXMOX_HOST" ] || [ "$PROXMOX_HOST" = "REPLACE_WITH_PROXMOX_HOST" ]; then
       echo "PROXMOX_HOST not configured" >&2
       exit 1
@@ -13,38 +15,45 @@ data:
     # Get fingerprint of local cert
     LOCAL_FINGERPRINT=$(openssl x509 -in /certs/tls.crt -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
 
-    # Get fingerprint of remote cert
-    REMOTE_FINGERPRINT=$(ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" 'openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2' 2>/dev/null)
+    # Get fingerprint of remote cert — fail hard if SSH fails
+    REMOTE_FINGERPRINT=$(ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${PROXMOX_USER}@${PROXMOX_HOST}" 'openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2') || {
+      echo "ERROR: Could not connect to ${PROXMOX_HOST} to get remote cert fingerprint" >&2
+      exit 1
+    }
 
     if [ -z "$REMOTE_FINGERPRINT" ]; then
-      echo "Could not get remote cert fingerprint, assuming update needed"
-      NEEDS_UPDATE=true
-    elif [ "$LOCAL_FINGERPRINT" = "$REMOTE_FINGERPRINT" ]; then
+      echo "ERROR: Remote cert fingerprint is empty" >&2
+      exit 1
+    fi
+
+    if [ "$LOCAL_FINGERPRINT" = "$REMOTE_FINGERPRINT" ]; then
       echo "Certificates match ($LOCAL_FINGERPRINT), no update needed"
       exit 0
-    else
-      echo "Certificate changed: local=$LOCAL_FINGERPRINT remote=$REMOTE_FINGERPRINT"
-      NEEDS_UPDATE=true
     fi
 
-    if [ "$NEEDS_UPDATE" = "true" ]; then
-      echo "Uploading new TLS certificate and key to ${PROXMOX_HOST}..."
-      # Proxmox uses a combined PEM file at /etc/pve/local/pve-ssl.pem
-      cat /certs/tls.crt /certs/tls.key > /tmp/pve-ssl.pem
-      scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /tmp/pve-ssl.pem "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.pem"
-      scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /certs/tls.key "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.key"
+    echo "Certificate changed: local=$LOCAL_FINGERPRINT remote=$REMOTE_FINGERPRINT"
 
-      echo "Restarting Proxmox services..."
-      ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" '
-        chmod 600 /etc/pve/local/pve-ssl.pem /etc/pve/local/pve-ssl.key
-        systemctl restart pveproxy
-        systemctl restart pvedaemon
-        systemctl restart pvestatd
-      '
-      echo "Certificate update and service restart completed."
-    fi
+    echo "Uploading new TLS certificate and key to ${PROXMOX_HOST}..."
+    # Proxmox uses a combined PEM file at /etc/pve/local/pve-ssl.pem
+    # Permissions are already correct (640 root:www-data) on the pve cluster fs
+    cat /certs/tls.crt /certs/tls.key > /tmp/pve-ssl.pem
+    scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /tmp/pve-ssl.pem "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.pem"
+    scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /certs/tls.key "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.key"
+
+    echo "Restarting Proxmox services..."
+    ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" '
+      systemctl restart pveproxy || exit 1
+      systemctl restart pvedaemon || exit 1
+      systemctl restart pvestatd || exit 1
+    ' || {
+      echo "ERROR: Failed to restart Proxmox services" >&2
+      exit 1
+    }
+    echo "Certificate update and service restart completed."
 
   restart_services: |-
+    set -e
+
     if [ -z "$PROXMOX_HOST" ] || [ "$PROXMOX_HOST" = "REPLACE_WITH_PROXMOX_HOST" ]; then
       echo "PROXMOX_HOST not configured" >&2
       exit 1
@@ -52,8 +61,11 @@ data:
 
     echo "Restarting Proxmox web services on ${PROXMOX_HOST}..."
     ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" '
-      systemctl restart pveproxy
-      systemctl restart pvedaemon
-      systemctl restart pvestatd
-    '
+      systemctl restart pveproxy || exit 1
+      systemctl restart pvedaemon || exit 1
+      systemctl restart pvestatd || exit 1
+    ' || {
+      echo "ERROR: Failed to restart Proxmox services" >&2
+      exit 1
+    }
     echo "Service restart completed."

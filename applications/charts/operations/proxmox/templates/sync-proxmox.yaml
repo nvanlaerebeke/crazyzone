@@ -19,7 +19,7 @@ spec:
               imagePullPolicy: IfNotPresent
               env:
                 - name: PROXMOX_HOST
-                  value: "proxmox.crazyzone.be"
+                  value: "192.168.5.2"
                 - name: PROXMOX_USER
                   value: "root"
               command:
