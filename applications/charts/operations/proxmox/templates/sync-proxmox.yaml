@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sync-proxmox
+  namespace: operations
+spec:
+  schedule: "0 4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: sync-proxmox
+              image: alpine:latest
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: PROXMOX_HOST
+                  value: "proxmox.crazyzone.be"
+                - name: PROXMOX_USER
+                  value: "root"
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  # Make sure SSH client + scp + openssl are available
+                  apk add --no-cache openssh-client openssl
+
+                  # Run the cert update script (from ConfigMap)
+                  # This checks if the cert changed and updates + restarts if needed
+                  sh /proxmox-actions/cert_update
+
+                  echo "Proxmox sync completed successfully."
+              volumeMounts:
+                - name: tls
+                  mountPath: /certs
+                  readOnly: true
+                - name: ssh-key
+                  mountPath: /ssh/id_ed25519
+                  subPath: proxmox-key
+                  readOnly: true
+                - name: proxmox-actions
+                  mountPath: /proxmox-actions
+                  readOnly: true
+          volumes:
+            - name: tls
+              secret:
+                secretName: crazyzone-be-tls
+                defaultMode: 256
+            - name: ssh-key
+              secret:
+                secretName: proxmox-ssh
+                defaultMode: 256
+            - name: proxmox-actions
+              configMap:
+                name: proxmox-actions

@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: proxmox-actions
+  namespace: operations
+data:
+  cert_update: |-
+    if [ -z "$PROXMOX_HOST" ] || [ "$PROXMOX_HOST" = "REPLACE_WITH_PROXMOX_HOST" ]; then
+      echo "PROXMOX_HOST not configured" >&2
+      exit 1
+    fi
+
+    # Get fingerprint of local cert
+    LOCAL_FINGERPRINT=$(openssl x509 -in /certs/tls.crt -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
+
+    # Get fingerprint of remote cert
+    REMOTE_FINGERPRINT=$(ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" 'openssl x509 -in /etc/pve/local/pve-ssl.pem -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2' 2>/dev/null)
+
+    if [ -z "$REMOTE_FINGERPRINT" ]; then
+      echo "Could not get remote cert fingerprint, assuming update needed"
+      NEEDS_UPDATE=true
+    elif [ "$LOCAL_FINGERPRINT" = "$REMOTE_FINGERPRINT" ]; then
+      echo "Certificates match ($LOCAL_FINGERPRINT), no update needed"
+      exit 0
+    else
+      echo "Certificate changed: local=$LOCAL_FINGERPRINT remote=$REMOTE_FINGERPRINT"
+      NEEDS_UPDATE=true
+    fi
+
+    if [ "$NEEDS_UPDATE" = "true" ]; then
+      echo "Uploading new TLS certificate and key to ${PROXMOX_HOST}..."
+      # Proxmox uses a combined PEM file at /etc/pve/local/pve-ssl.pem
+      cat /certs/tls.crt /certs/tls.key > /tmp/pve-ssl.pem
+      scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /tmp/pve-ssl.pem "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.pem"
+      scp -O -i /ssh/id_ed25519 -o StrictHostKeyChecking=no /certs/tls.key "${PROXMOX_USER}@${PROXMOX_HOST}:/etc/pve/local/pve-ssl.key"
+
+      echo "Restarting Proxmox services..."
+      ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" '
+        chmod 600 /etc/pve/local/pve-ssl.pem /etc/pve/local/pve-ssl.key
+        systemctl restart pveproxy
+        systemctl restart pvedaemon
+        systemctl restart pvestatd
+      '
+      echo "Certificate update and service restart completed."
+    fi
+
+  restart_services: |-
+    if [ -z "$PROXMOX_HOST" ] || [ "$PROXMOX_HOST" = "REPLACE_WITH_PROXMOX_HOST" ]; then
+      echo "PROXMOX_HOST not configured" >&2
+      exit 1
+    fi
+
+    echo "Restarting Proxmox web services on ${PROXMOX_HOST}..."
+    ssh -i /ssh/id_ed25519 -o StrictHostKeyChecking=no "${PROXMOX_USER}@${PROXMOX_HOST}" '
+      systemctl restart pveproxy
+      systemctl restart pvedaemon
+      systemctl restart pvestatd
+    '
+    echo "Service restart completed."
