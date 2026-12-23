@@ -33,7 +33,7 @@ data:
   installed_packages.txt: |-
     # One package name per line.
     # Replace this example list with the actual output of:
-    #   opkg list-installed | awk '{print $1}'
+    #   apk list -I | awk '{print $1}'
     #
     # Core services you likely care about:
     openvpn-openssl
@@ -56,6 +56,7 @@ data:
     #
     # Upgrade all OpenWrt packages listed in /etc/config/installed_packages.txt
     # Intended to be copied to the router and run via SSH from your k8s CronJob.
+    # Requires OpenWrt 25.12+ (apk package manager).
     #
     set -e
 
@@ -75,12 +76,12 @@ data:
     fi
 
     echo "Updating package index..."
-    opkg update
+    apk update
 
-    echo "Upgrading packages from ${PKG_LIST_FILE}: $PKGS"
-    # opkg install with an updated index will install/upgrade these packages to the latest
-    # available versions in the repo (this is what LuCI uses under the hood).
-    opkg install $PKGS
+    echo "Installing/upgrading packages from ${PKG_LIST_FILE}: $PKGS"
+    # apk add with an updated index will install/upgrade these packages to the latest
+    # available versions in the repo.
+    apk add $PKGS
 
     echo "Package upgrade completed."
 
