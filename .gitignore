@@ -3,3 +3,4 @@ config
 requirements.lock
 applications/charts/**/charts/
 Chart.lock
+secrets/
