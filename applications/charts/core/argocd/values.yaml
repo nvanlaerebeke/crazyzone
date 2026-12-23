@@ -10,10 +10,7 @@ argo-cd:
       enabled: false
     ingress:
       enabled: true
-      tls:
-        hosts:
-        - argocd.crazyzone.be
-        secretName: crazyzone-be-tls
+      tls: true
       annotations:
         traefik.ingress.kubernetes.io/router.tls: "true"
         traefik.ingress.kubernetes.io/router.entrypoints: websecure

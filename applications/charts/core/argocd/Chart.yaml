@@ -1,9 +1,9 @@
-apiVersion: v1
+apiVersion: v2
 name: argocd
-version: 10.18.0  
-appVersion: 10.18.0
+version: 10.20.13
+appVersion: v3.6.7
 description: Argocd is a declarative, GitOps continuous delivery tool for Kubernetes.
 dependencies:
   - name: argo-cd
-    version: "10.18.0"
+    version: "10.20.13"
     repository: "oci://ghcr.io/argoproj/argo-helm"
